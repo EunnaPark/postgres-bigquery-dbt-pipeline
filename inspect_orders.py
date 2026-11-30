@@ -1,6 +1,6 @@
 import pandas as pd
 
-from order_validation import is_valid_status, normalize_status, is_negative_amount, is_zero_completed_amount
+from order_validation import is_valid_status, normalize_status, is_negative_amount, is_zero_completed_amount, is_missing_id, is_invalid_id
 
 orders = pd.read_csv(
     "data/orders_practice.csv",
@@ -78,12 +78,9 @@ orders.loc[duplicate_order_id, "rejection_reason"] += (
 for column in ["order_id", "customer_id"]:
     values = orders[column].str.strip()
     orders[column] = values
-
-    missing_id = values.eq("")
-    valid_positive_integer = values.str.fullmatch(r"[0-9]+") & (
-        pd.to_numeric(values, errors="coerce") > 0
-    )
-    invalid_id = ~missing_id & ~valid_positive_integer
+    
+    missing_id = is_missing_id(orders[column])
+    invalid_id = is_invalid_id(orders[column])
 
     if column == "customer_id":
         orders.loc[missing_id, "rejection_reason"] += "Missing customer ID; "

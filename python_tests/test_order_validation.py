@@ -1,6 +1,6 @@
 import pandas as pd
 
-from order_validation import normalize_status, is_valid_status,is_negative_amount, is_zero_completed_amount
+from order_validation import normalize_status, is_valid_status,is_negative_amount, is_zero_completed_amount, is_missing_id, is_invalid_id
 
 
 def test_trims_and_lowercases_status():
@@ -55,4 +55,15 @@ def test_is_zero_completed_amount():
     status = pd.Series(["completed", "pending", "completed"])
     amount = pd.Series([0.0,          0.0,       5.0])
     assert is_zero_completed_amount(status, amount).tolist() == [True, False, False]
+    
+
+def test_is_missing_id():
+    ids = pd.Series(["12596684", ""])
+    assert is_missing_id(ids).tolist() == [False, True]
+    
+
+def test_is_invalid_id():
+    ids = pd.Series(["12596684", "", "-56", "5.2", "abc", "007", "0"])
+    assert is_invalid_id(ids).tolist() == [False, False, True, True, True, False, True]
+
     

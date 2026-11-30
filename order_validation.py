@@ -42,3 +42,27 @@ def is_zero_completed_amount(status: pd.Series, amount: pd.Series) -> pd.Series:
         & amount.eq(0)
     )
     return zero_completed_amount
+
+
+def is_missing_id(values: pd.Series) -> pd.Series:
+    """Return True for each ID that is an empty string.
+
+    Works for any ID column, such as order_id or customer_id. Strip the
+    values first: "   " is not empty until surrounding spaces are removed.
+    """
+    return values.eq("")
+
+
+def is_invalid_id(values: pd.Series) -> pd.Series:
+    """Return True for each ID that is present but not a positive integer.
+
+    "-56", "5.2", "abc" and "0" return True. "12" returns False, and so does
+    "007", which is read as 7. An empty ID also returns False, because
+    is_missing_id reports it, so a blank row is not rejected twice.
+    Strip the values first.
+    """
+    valid_positive_integer = values.str.fullmatch(r"[0-9]+") & (
+        pd.to_numeric(values, errors="coerce") > 0
+    )
+
+    return ~is_missing_id(values) & ~valid_positive_integer
