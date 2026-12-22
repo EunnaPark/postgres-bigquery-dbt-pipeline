@@ -1,6 +1,16 @@
 import pandas as pd
 
-from order_validation import is_valid_status, normalize_status, is_negative_amount, is_zero_completed_amount, is_missing_id, is_invalid_id
+from order_validation import (
+    is_duplicate_id,
+    is_invalid_id,
+    is_missing_id,
+    is_negative_amount,
+    is_valid_status,
+    is_zero_completed_amount,
+    normalize_status,
+    parse_amount,
+    parse_order_date,
+)
 
 orders = pd.read_csv(
     "data/orders_practice.csv",
@@ -22,16 +32,8 @@ orders["status"] = normalize_status(orders["status"])
 print("\nStatus after cleaning:")
 print(orders["status"].map(repr))
 
-orders["parsed_order_date"] = pd.to_datetime(
-    orders["order_date"],
-    format="%Y-%m-%d",
-    errors="coerce"
-)
-
-orders["parsed_amount"] = pd.to_numeric(
-    orders["amount"],
-    errors="coerce"
-)
+orders["parsed_order_date"] = parse_order_date(orders["order_date"])
+orders["parsed_amount"] = parse_amount(orders["amount"])
 
 print("\nDate and amount conversion:")
 print(
@@ -66,10 +68,7 @@ orders.loc[zero_completed_amount, "rejection_reason"] += (
 
 orders["order_id"] = orders["order_id"].str.strip()
 
-duplicate_order_id = (
-    orders["order_id"].ne("")
-    & orders["order_id"].duplicated(keep=False)
-)
+duplicate_order_id = is_duplicate_id(orders["order_id"])
 
 orders.loc[duplicate_order_id, "rejection_reason"] += (
     "Duplicate order ID in file; "
