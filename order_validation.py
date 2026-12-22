@@ -66,3 +66,32 @@ def is_invalid_id(values: pd.Series) -> pd.Series:
     )
 
     return ~is_missing_id(values) & ~valid_positive_integer
+
+
+def is_duplicate_id(values: pd.Series) -> pd.Series:
+    """Return True for every row whose ID appears more than once.
+
+    All copies are flagged, not only the later ones, because the file does
+    not say which copy is correct. Empty IDs return False, because
+    is_missing_id reports them. Strip the values first.
+    """
+    return ~is_missing_id(values) & values.duplicated(keep=False)
+
+
+def parse_order_date(values: pd.Series) -> pd.Series:
+    """Convert YYYY-MM-DD strings to dates.
+
+    Anything else, such as "2024-13-01", "01/05/2024" or an empty string,
+    becomes NaT so the "Invalid order date" check can reject it.
+    """
+    return pd.to_datetime(values, format="%Y-%m-%d", errors="coerce")
+
+
+def parse_amount(values: pd.Series) -> pd.Series:
+    """Convert amount strings to numbers.
+
+    "10.50" becomes 10.5 and "-3" becomes -3.0. Text that is not a number,
+    such as "abc" or an empty string, becomes NaN so the "Invalid amount"
+    check can reject it.
+    """
+    return pd.to_numeric(values, errors="coerce")

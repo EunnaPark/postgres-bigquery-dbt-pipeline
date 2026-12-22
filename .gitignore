@@ -6,3 +6,4 @@ profiles.yml
 .env
 __pycache__/
 .ci/
+.idea/

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from order_validation import normalize_status, is_valid_status,is_negative_amount, is_zero_completed_amount, is_missing_id, is_invalid_id
+from order_validation import normalize_status, is_valid_status,is_negative_amount, is_zero_completed_amount, is_missing_id, is_invalid_id, is_duplicate_id, parse_order_date, parse_amount
 
 
 def test_trims_and_lowercases_status():
@@ -66,4 +66,27 @@ def test_is_invalid_id():
     ids = pd.Series(["12596684", "", "-56", "5.2", "abc", "007", "0"])
     assert is_invalid_id(ids).tolist() == [False, False, True, True, True, False, True]
 
-    
+
+def test_is_duplicate_id():
+    # Both copies of "1" are flagged; the two empty IDs are left to is_missing_id.
+    ids = pd.Series(["1", "2", "1", "", ""])
+    assert is_duplicate_id(ids).tolist() == [True, False, True, False, False]
+
+
+def test_parse_order_date():
+    dates = pd.Series(["2024-01-05", "2024-13-01", "", "01/05/2024"])
+
+    result = parse_order_date(dates)
+
+    assert result[0] == pd.Timestamp("2024-01-05")
+    assert result.isna().tolist() == [False, True, True, True]
+
+
+def test_parse_amount():
+    amounts = pd.Series(["10.50", "-3", "abc", ""])
+
+    result = parse_amount(amounts)
+
+    # NaN never equals NaN, so compare the numbers and the failures separately.
+    assert result[:2].tolist() == [10.5, -3.0]
+    assert result.isna().tolist() == [False, False, True, True]
