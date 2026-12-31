@@ -1,6 +1,16 @@
 import pandas as pd
 
-from order_validation import normalize_status, is_valid_status,is_negative_amount, is_zero_completed_amount, is_missing_id, is_invalid_id, is_duplicate_id, parse_order_date, parse_amount
+from order_validation import (
+    is_duplicate_id,
+    is_invalid_id,
+    is_missing_id,
+    is_negative_amount,
+    is_valid_status,
+    is_zero_completed_amount,
+    normalize_status,
+    parse_amount,
+    parse_order_date,
+)
 
 
 def test_trims_and_lowercases_status():
@@ -34,12 +44,12 @@ def test_keeps_inner_spaces():
 def test_valid_status():
     status = pd.Series(["pending", "completed", "cancelled", "refunded"])
     assert is_valid_status(status).tolist() == [True, True, True, True]
-    
+
 
 def test_invalid_status():
     status = pd.Series(["!!!!"])
     assert is_valid_status(status).tolist() == [False]
-    
+
 
 def test_empty_status():
     status = pd.Series([""])
@@ -55,12 +65,12 @@ def test_is_zero_completed_amount():
     status = pd.Series(["completed", "pending", "completed"])
     amount = pd.Series([0.0,          0.0,       5.0])
     assert is_zero_completed_amount(status, amount).tolist() == [True, False, False]
-    
+
 
 def test_is_missing_id():
     ids = pd.Series(["12596684", ""])
     assert is_missing_id(ids).tolist() == [False, True]
-    
+
 
 def test_is_invalid_id():
     ids = pd.Series(["12596684", "", "-56", "5.2", "abc", "007", "0"])
