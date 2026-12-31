@@ -1,4 +1,8 @@
+from decimal import Decimal
+from getpass import getpass
+
 import pandas as pd
+import psycopg
 
 from order_validation import (
     is_duplicate_id,
@@ -44,15 +48,13 @@ print(
 
 orders["rejection_reason"] = ""
 
-missing_order_id = orders["order_id"].str.strip().eq("")
+missing_order_id = is_missing_id(orders["order_id"].str.strip())
 invalid_date = orders["parsed_order_date"].isna()
 invalid_amount = orders["parsed_amount"].isna()
 
 orders.loc[missing_order_id, "rejection_reason"] += "Missing order ID; "
 orders.loc[invalid_date, "rejection_reason"] += "Invalid order date; "
 orders.loc[invalid_amount, "rejection_reason"] += "Invalid amount; "
-
-
 
 invalid_status = ~is_valid_status(orders["status"])
 negative_amount = is_negative_amount(orders["parsed_amount"])
@@ -77,7 +79,7 @@ orders.loc[duplicate_order_id, "rejection_reason"] += (
 for column in ["order_id", "customer_id"]:
     values = orders[column].str.strip()
     orders[column] = values
-    
+
     missing_id = is_missing_id(orders[column])
     invalid_id = is_invalid_id(orders[column])
 
@@ -111,11 +113,6 @@ valid_orders.to_csv("data/validated_orders.csv", index=False)
 print("\nRows passing current checks:")
 print(valid_orders.to_string(index=False))
 
-
-
-
-from decimal import Decimal
-
 rows_to_load = []
 
 for _, row in valid_orders.iterrows():
@@ -131,11 +128,6 @@ for _, row in valid_orders.iterrows():
 print("\nRows prepared for PostgreSQL:")
 for order in rows_to_load:
     print(order)
-
-
-
-from getpass import getpass
-import psycopg
 
 upsert_sql = """
 INSERT INTO test.orders (
